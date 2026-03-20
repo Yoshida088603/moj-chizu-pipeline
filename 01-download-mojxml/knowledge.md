@@ -83,17 +83,20 @@ mojxml-rs -t "D:\tmp\mojxml" "..\data\02-parquet\moj-2025-47.parquet" "..\data\0
 ## 実行スクリプト方針（.ps1）
 `.ps1` は役割が分かるように、**先頭に実行順の番号**を付ける。
 
-想定本数（初期）: **5本**
+想定本数（初期）: **6本**
 
 1. `10_fetch_url_list.ps1`  
    APIを叩いて対象年のダウンロードURL一覧を作る（`data/00-list/url-list-YYYY.txt`）
 2. `20_download_zip.ps1`  
-   URL一覧を使って `data/01-raw` にZIPをダウンロード（進捗/失敗/スキップ一覧は `data/00-list/` に `downloaded-YYYY.txt` 等で出力）
-3. `30_verify_download_count.ps1`  
+   URL一覧を使って `data/01-raw` にZIPをダウンロード（進捗/失敗/スキップ一覧は `data/00-list/` に `downloaded-YYYY.txt` 等で出力）。  
+   **再実行時**: リストのファイル名と `01-raw` を照合し、**完全な ZIP**（先頭 `PK` かつ末尾付近に EOCD）だけスキップ。0バイトや ZIP でない残骸は削除して取り直す。先頭は ZIP だが未完了のファイルは削除せず `curl -C -` で続きから取得。
+3. `25_show_download_progress.ps1`  
+   **進捗をファイル数だけ**表示（リスト行数・`01-raw` の `*.zip` 件数・リスト名で存在かつサイズ>0 の件数）。ZIP 内部は読まないのでダウンロード中でも軽い。完全性まで見る場合のみ `-VerifyZip`（重い・停止中推奨）。
+4. `30_verify_download_count.ps1`  
    ダウンロード件数を確認（2025年は2006件、不足一覧を `data/00-list/missing-YYYY.txt` に出力）
-4. `40_convert_to_parquet.ps1`（`02-convert-moj-chizu/`）  
+5. `40_convert_to_parquet.ps1`（`02-convert-moj-chizu/`）  
    `mojxml-rs` で `data/02-parquet` に変換
-5. `50_run_analysis.ps1`（`03-analysis-moj-chizu/`）  
+6. `50_run_analysis.ps1`（`03-analysis-moj-chizu/`）  
    分析処理を実行して `data/03-work` に成果物を保存
 
 ## 実行例（Windows 11 / PowerShell）
@@ -103,6 +106,7 @@ mojxml-rs -t "D:\tmp\mojxml" "..\data\02-parquet\moj-2025-47.parquet" "..\data\0
 ```powershell
 pwsh -File .\01-download-mojxml\10_fetch_url_list.ps1 -Year 2025
 pwsh -File .\01-download-mojxml\20_download_zip.ps1
+pwsh -File .\01-download-mojxml\25_show_download_progress.ps1
 pwsh -File .\01-download-mojxml\30_verify_download_count.ps1 -Year 2025 -Expected 2006
 ```
 

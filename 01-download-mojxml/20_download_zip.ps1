@@ -3,6 +3,12 @@
 .SYNOPSIS
   URL 一覧から ZIP を data/01-raw にダウンロード。進捗ログは data/00-list に出力。
 
+.DESCRIPTION
+  リストの各 URL のファイル名と data/01-raw を照合する。
+  既に存在し、サイズが十分で ZIP 先頭シグネチャ（PK）が付いているものはスキップし、
+  途中まで取得済みの分は続きから（curl -C -）で再開できる。
+  0 バイトや ZIP でない残骸は削除してから取り直す。
+
 .PARAMETER UrlListFile
 .PARAMETER DstDir
 .PARAMETER ListDir
@@ -15,6 +21,8 @@ param(
     [string]$ListDir = '',
     [int]$RetryCount = 5
 )
+
+. (Join-Path $PSScriptRoot 'MojZipTest.ps1')
 
 $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path $PSScriptRoot -Parent
@@ -40,7 +48,24 @@ foreach ($f in @($progressFile, $failedFile, $skippedFile)) {
     [System.IO.File]::WriteAllText($f, [string]::Empty)
 }
 
-$lines = Get-Content -Path $UrlListFile | Where-Object { $_.Trim() -ne '' }
+$lines = @(Get-Content -Path $UrlListFile | Where-Object { $_.Trim() -ne '' })
+
+$expectedNames = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+foreach ($line in $lines) {
+    $u0 = $line.Trim()
+    if (-not $u0) { continue }
+    [void]$expectedNames.Add((Split-Path -Leaf $u0))
+}
+
+$alreadyComplete = 0
+foreach ($name in $expectedNames) {
+    $p = Join-Path $DstDir $name
+    if (Test-MojRawZipFullyComplete -Path $p) { $alreadyComplete++ }
+}
+
+Write-Host "[INFO] List lines: $($lines.Count) (unique ZIP names: $($expectedNames.Count))"
+Write-Host "[INFO] Already complete in 01-raw: $alreadyComplete / $($expectedNames.Count) (incomplete: curl -C - resume)"
+
 $total = 0
 $ok = 0
 $skip = 0
@@ -53,13 +78,31 @@ foreach ($url in $lines) {
     $filename = Split-Path -Leaf $u
     $outPath = Join-Path $DstDir $filename
 
-    if ((Test-Path -LiteralPath $outPath) -and ((Get-Item -LiteralPath $outPath).Length -gt 0)) {
+    if (Test-MojRawZipFullyComplete -Path $outPath) {
         Add-Content -Path $skippedFile -Value $filename -Encoding UTF8
         $skip++
         continue
     }
 
-    Write-Host "[INFO] ($total) downloading $filename"
+    $downloadMsgDone = $false
+    if (Test-Path -LiteralPath $outPath -PathType Leaf) {
+        $badLen = (Get-Item -LiteralPath $outPath).Length
+        if ($badLen -eq 0) {
+            Write-Host "[WARN] 0 bytes: $filename -> delete and re-download"
+            Remove-Item -LiteralPath $outPath -Force
+        }
+        elseif (-not (Test-MojZipLocalHeader -Path $outPath)) {
+            Write-Host "[WARN] Not a ZIP header, removing: $filename ($($badLen) bytes)"
+            Remove-Item -LiteralPath $outPath -Force
+        }
+        else {
+            Write-Host "[INFO] ($total) Resume incomplete ZIP: $filename ($($badLen) bytes)"
+            $downloadMsgDone = $true
+        }
+    }
+    if (-not $downloadMsgDone) {
+        Write-Host "[INFO] ($total) downloading $filename"
+    }
     $curlArgs = @(
         '-fL', '-C', '-',
         '--retry', "$RetryCount",

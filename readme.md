@@ -37,6 +37,7 @@
 │   ├── knowledge.md                    # 運用・API・件数判定の詳細
 │   ├── 10_fetch_url_list.ps1           # URL 一覧 → data/00-list/url-list-YYYY.txt
 │   ├── 20_download_zip.ps1             # 一覧から ZIP を 01-raw へ、ログは data/00-list/
+│   ├── 25_show_download_progress.ps1   # 進捗をファイル数だけ表示（既定は軽量・ZIP中身は読まない）
 │   └── 30_verify_download_count.ps1    # 件数検証・data/00-list/missing-YYYY.txt
 ├── 02-convert-moj-chizu/               # 変換工程
 │   ├── 35_install_mojxml_rs.ps1        # mojxml-rs Windows バイナリ取得（PowerShell）
@@ -60,6 +61,7 @@
 ```powershell
 pwsh -File .\01-download-mojxml\10_fetch_url_list.ps1 -Year 2025
 pwsh -File .\01-download-mojxml\20_download_zip.ps1
+pwsh -File .\01-download-mojxml\25_show_download_progress.ps1
 pwsh -File .\01-download-mojxml\30_verify_download_count.ps1 -Year 2025 -Expected 2006
 ```
 
