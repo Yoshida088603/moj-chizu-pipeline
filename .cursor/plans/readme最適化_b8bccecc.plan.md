@@ -19,6 +19,11 @@ isProject: false
 
 # README最適化プラン
 
+## 前提環境
+
+- 本プロジェクトの前提環境は **Windows 11 + PowerShell**。
+- WSLは前提としない。
+
 ## ゴール
 
 - 初見メンバーが `moj-chizu-pipeline` の目的・流れ・入口を 1〜2 画面で把握できる状態にする

@@ -1,5 +1,9 @@
 # 法務省地図XMLダウンロード・変換のための事前調査
 
+## 前提環境
+- 本ドキュメントの手順は **Windows 11 + PowerShell** を前提とする。
+- **WSLは前提にしない**。
+
 ## 参考リンク
 - [Qiita: 法務省地図XML関連メモ](https://qiita.com/T-ubu/items/bd029ca1410a5f89da48)
 - [about-mojxml-rs](../02-convert-moj-chizu/about-mojxml-rs.md)
@@ -14,6 +18,7 @@ G空間情報センターから地図XMLを取得し、以下の3段階で処理
 3. 分析成果物を `data/03-work` に保存
 
 ## データ配置ルール
+- `data/00-list`: ダウンロード用のURL一覧・進捗ログ（`url-list-YYYY.txt` / `downloaded-YYYY.txt` / `failed-YYYY.txt` / `skipped-YYYY.txt` / `missing-YYYY.txt` 等）
 - `data/01-raw`: ダウンロードした元データ（再取得不要な原本）
 - `data/02-parquet`: 変換後データ（分析入力）
 - `data/03-work`: 集計結果、図、メモ、検証結果
@@ -75,21 +80,31 @@ mojxml-rs -t "D:\tmp\mojxml" "..\data\02-parquet\moj-2025-47.parquet" "..\data\0
 - 出力（csv, png, md など）を `data/03-work` に保存
 - `data/03-work` 内に `run-yyyymmdd.md` などの実行メモを残す
 
-## 実行スクリプト方針（.sh）
-`.sh` は役割が分かるように、**先頭に実行順の番号**を付ける。
+## 実行スクリプト方針（.ps1）
+`.ps1` は役割が分かるように、**先頭に実行順の番号**を付ける。
 
 想定本数（初期）: **5本**
 
-1. `10_fetch_url_list.sh`  
-   APIを叩いて対象年のダウンロードURL一覧を作る
-2. `20_download_zip.sh`  
-   URL一覧を使って `data/01-raw` にZIPをダウンロード
-3. `30_verify_download_count.sh`  
-   ダウンロード件数を確認（2025年は2006件）
-4. `40_convert_to_parquet.sh`  
+1. `10_fetch_url_list.ps1`  
+   APIを叩いて対象年のダウンロードURL一覧を作る（`data/00-list/url-list-YYYY.txt`）
+2. `20_download_zip.ps1`  
+   URL一覧を使って `data/01-raw` にZIPをダウンロード（進捗/失敗/スキップ一覧は `data/00-list/` に `downloaded-YYYY.txt` 等で出力）
+3. `30_verify_download_count.ps1`  
+   ダウンロード件数を確認（2025年は2006件、不足一覧を `data/00-list/missing-YYYY.txt` に出力）
+4. `40_convert_to_parquet.ps1`（`02-convert-moj-chizu/`）  
    `mojxml-rs` で `data/02-parquet` に変換
-5. `50_run_analysis.sh`  
+5. `50_run_analysis.ps1`（`03-analysis-moj-chizu/`）  
    分析処理を実行して `data/03-work` に成果物を保存
+
+## 実行例（Windows 11 / PowerShell）
+
+リポジトリルートから:
+
+```powershell
+pwsh -File .\01-download-mojxml\10_fetch_url_list.ps1 -Year 2025
+pwsh -File .\01-download-mojxml\20_download_zip.ps1
+pwsh -File .\01-download-mojxml\30_verify_download_count.ps1 -Year 2025 -Expected 2006
+```
 
 補足:
 - スクリプトを追加する場合も `60_...`, `70_...` のように10刻みで連番を維持する

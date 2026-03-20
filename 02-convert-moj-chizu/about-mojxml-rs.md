@@ -1,5 +1,26 @@
 # mojxml-rs
 
+## このプロジェクトでの前提環境
+
+- 本プロジェクトでは **Windows 11 + PowerShell** を前提として利用する。
+- **WSLは前提にしない**。
+
+> [!NOTE]
+> この文書には upstream 情報として Linux/macOS の説明も含まれるが、
+> 本プロジェクトの実作業は Windows 11 前提で進める。
+
+## 本プロジェクトでの導入（Windows 11）
+
+- GitHub Releases の **Windows x64** zip を取得し、`02-convert-moj-chizu/vendor/mojxml-rs/mojxml-rs.exe` に展開する。
+- PowerShell でリポジトリルートから実行:
+
+```powershell
+pwsh -File .\02-convert-moj-chizu\35_install_mojxml_rs.ps1
+```
+
+- `vendor/` は `.gitignore` 対象。クローン後に上記を再実行すればよい。
+- `40_convert_to_parquet.ps1` は PATH に無い場合、上記 `vendor` 内の `mojxml-rs.exe` を自動利用する。
+
 法務省登記所備付地図データ（地図XML）を高速でGISデータ形式（現在は GeoParquet, FlatGeobuf, GeoJSON を対応しています）に変換するコマンドラインツールです。
 
 このツールは Rust で書いていますが、 [`mojxml-py`](https://github.com/ciscorn/mojxml-py) や[デジタル庁が提供している `mojxml2geojson`](https://github.com/digital-go-jp/mojxml2geojson) ツールを参考に作成しています。

@@ -1,3 +1,6 @@
 # Large generated/downloaded datasets
 data/
 
+# Downloaded tool binaries (re-run 02-convert-moj-chizu/35_install_mojxml_rs.ps1)
+02-convert-moj-chizu/vendor/
+
