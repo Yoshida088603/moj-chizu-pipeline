@@ -3,6 +3,10 @@
 .SYNOPSIS
   mojxml-rs で ZIP/XML を GeoParquet に変換する。
 
+.DESCRIPTION
+  mojxml-rs はマッピング可能な入力座標系を WGS84（地理座標）へ変換して出力する。
+  GeoParquet のジオメトリ CRS は多くの場合 EPSG:4326 相当（厳密は生成ファイルのメタデータで確認）。
+
 .PARAMETER MojxmlPath
   省略時は PATH の mojxml-rs、なければ vendor/mojxml-rs/mojxml-rs.exe
 #>
@@ -65,6 +69,8 @@ $exeArgs += ($inputList | ForEach-Object { $_.FullName })
 Write-Host "[INFO] Source files : $($inputList.Count)"
 Write-Host "[INFO] Output file  : $outFile"
 Write-Host "[INFO] Executable   : $mojxml"
+Write-Host "[INFO] CRS          : mojxml-rs writes geometries in WGS84 (lon/lat). GeoParquet column metadata is often EPSG:4326; confirm in output file if strict."
+Write-Host "[INFO] CRS (JP)     : 出力ジオメトリは WGS84（経緯度）。EPSG:4326 相当が多い。厳密は生成 Parquet のメタデータで確認。"
 
 & $mojxml @exeArgs
 if (-not $?) {

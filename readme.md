@@ -16,7 +16,8 @@
 2. **変換ツールの準備**（初回または環境構築時）  
    リポジトリルートで `pwsh -File .\02-convert-moj-chizu\35_install_mojxml_rs.ps1` を実行し、`vendor/mojxml-rs/mojxml-rs.exe` を展開する。
 3. **変換**（`02-convert-moj-chizu/`）  
-   `40_convert_to_parquet.ps1` が PATH の `mojxml-rs` が無くても、上記 `vendor` 内の `mojxml-rs.exe` を自動利用する。
+   `40_convert_to_parquet.ps1` が PATH の `mojxml-rs` が無くても、上記 `vendor` 内の `mojxml-rs.exe` を自動利用する。  
+   `mojxml-rs` の GeoParquet 出力ジオメトリは既定で **WGS84（EPSG:4326 相当）**（厳密は生成ファイルのメタデータで確認）。
 4. **分析**（`03-analysis-moj-chizu/`）  
    `50_run_analysis.ps1` で `data/02-parquet` を入力にし、集計メモ等を `data/03-work/` に出力する。
 
